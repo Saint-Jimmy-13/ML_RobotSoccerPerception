@@ -23,6 +23,7 @@ from src.models import (
     load_trained_model,
     r2_keras,
 )
+from src.predict import predict_classification
 
 
 class TestDataPipeline(unittest.TestCase):
@@ -90,6 +91,22 @@ class TestDataPipeline(unittest.TestCase):
         # Row 0 center: x=(10+30)/2/100=0.2, y=(10+30)/2/80=0.25
         self.assertAlmostEqual(float(targets[0, 0]), 0.2, places=5)
         self.assertAlmostEqual(float(targets[0, 1]), 0.25, places=5)
+
+    def test_validation_guards_and_nonsquare_resize(self):
+        with self.assertRaises(ValueError):
+            load_and_clean_data(self.csv_path, {})
+
+        img_paths = index_images(self.img_dir)
+        df_clean, class_names, _ = load_and_clean_data(self.csv_path, img_paths)
+        gen_rect = SoccerGenerator(
+            df_clean, img_paths, task_type="classification", batch_size=2, target_size=(48, 80), n_classes=len(class_names), shuffle=False
+        )
+        x_rect, _ = gen_rect[0]
+        self.assertEqual(x_rect.shape, (2, 48, 80, 3))
+
+        model_path = resolve_models_dir() / "task1_best_model.h5"
+        with self.assertRaises(ValueError):
+            predict_classification(self.img_path, [80, 20, 40, 60], model_path)
 
 
 class TestModelsAndRepoAssets(unittest.TestCase):

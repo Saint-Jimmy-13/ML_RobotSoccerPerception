@@ -16,7 +16,7 @@ docker run \
     -it \
     --name mlhw2_robotsoccer \
     "${GPU_FLAG[@]}" \
-    --net host \
+    -p 127.0.0.1:8888:8888 \
     --ipc=host \
     --user "$(id -u):$(id -g)" \
     -v "${SCRIPT_DIR}:/workspace" \

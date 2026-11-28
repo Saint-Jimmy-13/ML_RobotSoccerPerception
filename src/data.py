@@ -25,6 +25,8 @@ def load_and_clean_data(csv_path, img_paths):
     """Load bounding box annotations and discard entries missing image files."""
     df = pd.read_csv(csv_path, sep=",", header=0)
     df_clean = df[df["filename"].isin(img_paths)].reset_index(drop=True)
+    if df_clean.empty:
+        raise ValueError(f"No annotations in {csv_path} matched indexed images.")
 
     class_names = sorted(df_clean["class"].unique())
     class_map = {name: idx for idx, name in enumerate(class_names)}
@@ -98,6 +100,7 @@ class SoccerGenerator(Sequence):
         n = len(batch_df)
 
         x_img = np.empty((n, *self.target_size, 3), dtype=np.float32)
+        resize_wh = (self.target_size[1], self.target_size[0])
 
         if self.task_type == "classification":
             y = np.empty(n, dtype=int)
@@ -116,13 +119,13 @@ class SoccerGenerator(Sequence):
                 crop = img[ymin:ymax, xmin:xmax]
                 if crop.size == 0:
                     crop = img
-                crop = cv2.resize(crop, self.target_size)
+                crop = cv2.resize(crop, resize_wh)
                 if flip:
                     crop = cv2.flip(crop, 1)
                 x_img[i] = crop / 255.0
                 y[i] = row["class_id"]
             else:
-                resized = cv2.resize(img, self.target_size)
+                resized = cv2.resize(img, resize_wh)
                 if flip:
                     resized = cv2.flip(resized, 1)
                 x_img[i] = resized / 255.0

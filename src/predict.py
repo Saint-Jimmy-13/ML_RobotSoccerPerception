@@ -23,9 +23,9 @@ def predict_classification(image_path, bbox, model_path, class_names=DEFAULT_CLA
     xmin, ymin, xmax, ymax = bbox
     xmin, ymin = max(0, int(xmin)), max(0, int(ymin))
     xmax, ymax = min(w, int(xmax)), min(h, int(ymax))
+    if xmin >= xmax or ymin >= ymax:
+        raise ValueError(f"Invalid or empty bounding box after clipping to image bounds ({w}x{h}): {bbox}")
     crop = img[ymin:ymax, xmin:xmax]
-    if crop.size == 0:
-        crop = img
 
     x = cv2.resize(crop, (64, 64)).astype(np.float32) / 255.0
     model = load_trained_model(model_path, include_r2=False)
